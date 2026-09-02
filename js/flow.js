@@ -268,6 +268,11 @@
     el[id].addEventListener("input", onInput);
   });
 
+  const form = document.getElementById("controls");
+  if (form) {
+    form.addEventListener("submit", (e) => e.preventDefault());
+  }
+
   window.addEventListener("resize", () => {
     window.clearTimeout(timer);
     timer = window.setTimeout(render, 80);

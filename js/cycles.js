@@ -42,6 +42,78 @@
     hiddenAt: null,
   };
 
+  let wakeLock = null;
+  let wakeLockRequest = null;
+
+  function sessionRunning() {
+    return state.lastMark != null && !state.paused;
+  }
+
+  function releaseWakeLock() {
+    const lock = wakeLock;
+    wakeLock = null;
+    wakeLockRequest = null;
+    if (!lock) return;
+    try {
+      const done = lock.release();
+      if (done && typeof done.catch === "function") done.catch(() => {});
+    } catch (err) {
+      /* API missing or already released */
+    }
+  }
+
+  function acquireWakeLock() {
+    if (!sessionRunning() || document.hidden) {
+      releaseWakeLock();
+      return;
+    }
+    if (wakeLock && wakeLock.released !== true) return;
+    if (wakeLockRequest) return;
+    const api = navigator.wakeLock;
+    if (!api || typeof api.request !== "function") return;
+    let request;
+    try {
+      request = api.request("screen");
+    } catch (err) {
+      return;
+    }
+    wakeLockRequest = request;
+    Promise.resolve(request)
+      .then((lock) => {
+        if (wakeLockRequest !== request) {
+          try {
+            const done = lock.release();
+            if (done && typeof done.catch === "function") done.catch(() => {});
+          } catch (err) {
+            /* ignore */
+          }
+          return;
+        }
+        wakeLockRequest = null;
+        if (!sessionRunning() || document.hidden) {
+          try {
+            const done = lock.release();
+            if (done && typeof done.catch === "function") done.catch(() => {});
+          } catch (err) {
+            /* ignore */
+          }
+          return;
+        }
+        wakeLock = lock;
+        lock.addEventListener("release", () => {
+          if (wakeLock === lock) wakeLock = null;
+        });
+      })
+      .catch(() => {
+        if (wakeLockRequest === request) wakeLockRequest = null;
+      });
+  }
+
+  function syncWakeLock() {
+    if (sessionRunning() && !document.hidden) acquireWakeLock();
+    else releaseWakeLock();
+  }
+
   function sanitizeStation(value) {
     return String(value || "")
       .replace(/\s+/g, " ")
@@ -497,6 +569,7 @@
     clearPause();
     if (document.hidden) noteHidden(now);
     saveState();
+    syncWakeLock();
     el.markBtn.classList.add("is-fired");
     window.setTimeout(() => el.markBtn.classList.remove("is-fired"), 140);
     render();
@@ -518,6 +591,7 @@
     }
     if (document.hidden) noteHidden(now);
     saveState();
+    syncWakeLock();
     render();
   }
 
@@ -539,6 +613,7 @@
       return;
     }
     saveState();
+    syncWakeLock();
     render();
   }
 
@@ -556,6 +631,7 @@
     clearPause();
     state.hiddenAt = null;
     saveState();
+    syncWakeLock();
     render();
   }
 
@@ -648,12 +724,18 @@
     const now = Date.now();
     if (document.hidden) {
       noteHidden(now);
+      releaseWakeLock();
       saveState();
       return;
     }
     shiftLastMarkForHidden(now);
     saveState();
+    syncWakeLock();
     render();
+  });
+
+  window.addEventListener("pagehide", () => {
+    releaseWakeLock();
   });
 
   let resizeTimer = 0;
@@ -677,4 +759,5 @@
   el.station.value = state.station;
   el.takt.value = String(state.takt);
   render();
+  syncWakeLock();
 })();

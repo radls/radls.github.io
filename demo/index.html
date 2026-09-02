@@ -9,7 +9,7 @@
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../css/site.css">
 </head>
-<body>
+<body class="flow-page">
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-header">
     <div class="wrap">
@@ -42,76 +42,74 @@
               <dt>OEE</dt>
               <dd id="oee">—</dd>
             </div>
-            <div class="metric">
-              <dt>Throughput</dt>
-              <dd id="th">—</dd>
-            </div>
-            <div class="metric">
-              <dt>Flow time</dt>
-              <dd id="ct">—</dd>
-            </div>
           </div>
 
           <p class="status" id="status" role="status"></p>
         </section>
 
-        <form class="panel" id="controls" aria-labelledby="inputs-heading">
-          <h2 id="inputs-heading">Inputs</h2>
+        <form class="flow-inputs" id="controls" aria-labelledby="inputs-heading">
+          <h2 id="inputs-heading" class="visually-hidden">Inputs</h2>
 
-          <div class="field">
-            <div class="field-head">
-              <label for="processTime">Process time</label>
-              <span class="field-val" id="processTimeOut">48 s</span>
+          <div class="panel oee-sliders">
+            <div class="field">
+              <div class="field-head">
+                <label for="availability">Availability</label>
+                <span class="field-val" id="availabilityOut">90%</span>
+              </div>
+              <input id="availability" name="availability" type="range" min="50" max="100" step="1" value="90">
             </div>
-            <input id="processTime" name="processTime" type="range" min="5" max="180" step="1" value="48">
+
+            <div class="field">
+              <div class="field-head">
+                <label for="performance">Performance</label>
+                <span class="field-val" id="performanceOut">95%</span>
+              </div>
+              <input id="performance" name="performance" type="range" min="50" max="100" step="1" value="95">
+            </div>
+
+            <div class="field">
+              <div class="field-head">
+                <label for="quality">Quality</label>
+                <span class="field-val" id="qualityOut">98%</span>
+              </div>
+              <input id="quality" name="quality" type="range" min="50" max="100" step="1" value="98">
+            </div>
           </div>
 
-          <div class="field">
-            <div class="field-head">
-              <label for="demand">Demand</label>
-              <span class="field-val" id="demandOut">60 /h</span>
-            </div>
-            <input id="demand" name="demand" type="range" min="5" max="200" step="1" value="60">
-          </div>
+          <div class="panel">
+            <h2 id="more-inputs-heading">Station</h2>
 
-          <div class="field">
-            <div class="field-head">
-              <label for="wip">WIP</label>
-              <span class="field-val" id="wipOut">8 u</span>
+            <div class="field">
+              <div class="field-head">
+                <label for="processTime">Process time</label>
+                <span class="field-val" id="processTimeOut">48 s</span>
+              </div>
+              <input id="processTime" name="processTime" type="range" min="5" max="180" step="1" value="48">
             </div>
-            <input id="wip" name="wip" type="range" min="1" max="80" step="1" value="8">
-          </div>
 
-          <div class="field">
-            <div class="field-head">
-              <label for="availability">Availability</label>
-              <span class="field-val" id="availabilityOut">90%</span>
+            <div class="field">
+              <div class="field-head">
+                <label for="demand">Demand</label>
+                <span class="field-val" id="demandOut">60 /h</span>
+              </div>
+              <input id="demand" name="demand" type="range" min="5" max="200" step="1" value="60">
             </div>
-            <input id="availability" name="availability" type="range" min="50" max="100" step="1" value="90">
-          </div>
 
-          <div class="field">
-            <div class="field-head">
-              <label for="performance">Performance</label>
-              <span class="field-val" id="performanceOut">95%</span>
+            <div class="field">
+              <div class="field-head">
+                <label for="wip">WIP</label>
+                <span class="field-val" id="wipOut">8 u</span>
+              </div>
+              <input id="wip" name="wip" type="range" min="1" max="80" step="1" value="8">
             </div>
-            <input id="performance" name="performance" type="range" min="50" max="100" step="1" value="95">
-          </div>
 
-          <div class="field">
-            <div class="field-head">
-              <label for="quality">Quality</label>
-              <span class="field-val" id="qualityOut">98%</span>
+            <div class="field">
+              <div class="field-head">
+                <label for="noise">Factor noise σ</label>
+                <span class="field-val" id="noiseOut">4.5 pp</span>
+              </div>
+              <input id="noise" name="noise" type="range" min="1" max="12" step="0.5" value="4.5">
             </div>
-            <input id="quality" name="quality" type="range" min="50" max="100" step="1" value="98">
-          </div>
-
-          <div class="field">
-            <div class="field-head">
-              <label for="noise">Factor noise σ</label>
-              <span class="field-val" id="noiseOut">4.5 pp</span>
-            </div>
-            <input id="noise" name="noise" type="range" min="1" max="12" step="0.5" value="4.5">
           </div>
         </form>
 
@@ -139,6 +137,14 @@
             <div>
               <dt>P(hit demand)</dt>
               <dd id="mcHit">—</dd>
+            </div>
+            <div>
+              <dt>Throughput</dt>
+              <dd id="th">—</dd>
+            </div>
+            <div>
+              <dt>Flow time</dt>
+              <dd id="ct">—</dd>
             </div>
           </dl>
         </div>
