@@ -173,16 +173,22 @@
   function sizeCanvas(canvas, cssH) {
     const ctx = canvas.getContext("2d");
     const dpr = window.devicePixelRatio || 1;
-    const cssW = canvas.clientWidth || 720;
+    const cssW = Math.max(1, canvas.clientWidth || 360);
+    canvas.style.height = cssH + "px";
     canvas.width = Math.round(cssW * dpr);
     canvas.height = Math.round(cssH * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     return { ctx, W: cssW, H: cssH };
   }
 
+  function chartHeight(canvas, ratio, minH, maxH) {
+    const w = Math.max(1, canvas.clientWidth || 360);
+    return Math.round(Math.min(maxH, Math.max(minH, w * ratio)));
+  }
+
   function drawSparkline(times, takt) {
-    const { ctx, W, H } = sizeCanvas(el.spark, 110);
-    const pad = { l: 44, r: 12, t: 14, b: 22 };
+    const { ctx, W, H } = sizeCanvas(el.spark, chartHeight(el.spark, 0.28, 88, 110));
+    const pad = { l: W < 360 ? 32 : 40, r: 10, t: 12, b: 18 };
     const innerW = W - pad.l - pad.r;
     const innerH = H - pad.t - pad.b;
     const shown = times.slice(-SPARK_MAX);
@@ -261,8 +267,8 @@
   }
 
   function drawHistogram(times, takt, mean) {
-    const { ctx, W, H } = sizeCanvas(el.hist, 260);
-    const pad = { l: 44, r: 16, t: 18, b: 36 };
+    const { ctx, W, H } = sizeCanvas(el.hist, chartHeight(el.hist, 0.55, 160, 220));
+    const pad = { l: W < 360 ? 32 : 40, r: 10, t: 16, b: 28 };
     const innerW = W - pad.l - pad.r;
     const innerH = H - pad.t - pad.b;
 
@@ -333,10 +339,10 @@
     ctx.font = "12px " + CHART_FONT;
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
-    const ticks = 4;
+    const ticks = W < 400 ? 2 : 4;
     for (let i = 0; i <= ticks; i++) {
       const v = minX + (span * i) / ticks;
-      ctx.fillText(formatSeconds(v), xOf(v), pad.t + innerH + 10);
+      ctx.fillText(formatSeconds(v), xOf(v), pad.t + innerH + 8);
     }
 
     ctx.textAlign = "left";
@@ -444,51 +450,31 @@
     el.pauseBtn.textContent = state.paused ? "Resume" : "Pause";
     el.pauseBtn.setAttribute("aria-pressed", state.paused ? "true" : "false");
 
-    if (s.last == null) {
-      el.lastNote.textContent = "time since the previous mark";
-    } else {
-      el.lastNote.textContent = formatRatio(s.last / state.takt);
-    }
+    el.lastNote.textContent = s.last == null ? "" : formatRatio(s.last / state.takt);
 
     if (s.n === 0) {
       el.status.className = "status";
       if (state.lastMark == null) {
-        el.status.textContent = "The first mark starts the clock. Later marks are cycle times.";
+        el.status.textContent = "First mark starts the clock.";
       } else if (state.paused) {
-        el.status.textContent = "Paused. Hidden and paused time are not recorded as a cycle.";
+        el.status.textContent = "Paused. Hidden and paused time are not a cycle.";
       } else {
-        el.status.textContent = "Clock is running. The next tap records the first cycle.";
+        el.status.textContent = "Clock running. Next tap is the first cycle.";
       }
     } else {
       const ratio = s.mean / state.takt;
       const over = s.times.filter((t) => t > state.takt + 1e-9).length;
+      const overNote = over + " of " + s.n + " above takt.";
       if (state.paused) {
         el.status.className = "status";
         el.status.textContent =
-          s.n +
-          " cycles in this browser. Paused — hidden and paused time are not recorded as a cycle.";
+          "Paused. " + s.n + (s.n === 1 ? " cycle. " : " cycles. ") + overNote;
       } else if (ratio > 1) {
         el.status.className = "status late";
-        el.status.textContent =
-          s.n +
-          " cycles in this browser. Mean is " +
-          formatRatio(ratio) +
-          " — the station is late on the average mark. " +
-          over +
-          " of " +
-          s.n +
-          " sit above takt.";
+        el.status.textContent = "Late. Mean " + formatRatio(ratio) + ". " + overNote;
       } else {
         el.status.className = "status ok";
-        el.status.textContent =
-          s.n +
-          " cycles in this browser. Mean is " +
-          formatRatio(ratio) +
-          ". " +
-          over +
-          " of " +
-          s.n +
-          " sit above takt.";
+        el.status.textContent = "On takt. Mean " + formatRatio(ratio) + ". " + overNote;
       }
     }
 

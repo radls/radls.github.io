@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Cycle board — Richard de los Santos</title>
-  <meta name="description" content="One-station cycle-time sketch: set takt, mark each finished cycle, and read last, mean, P50, P90 against the demand clock.">
+  <meta name="description" content="Time the station. Type takt, mark each finished cycle, and read last, mean, P50, P90 against demand.">
   <meta name="theme-color" content="#0e1014">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../css/site.css">
@@ -25,27 +25,19 @@
   <main id="main">
     <div class="wrap">
       <header class="page-intro">
-        <p class="kicker">Browser sketch</p>
-        <h1>One station, one mark per cycle</h1>
-        <p class="lede">
-          Type takt in seconds. Tap when a unit finishes. The first tap starts the watch;
-          each tap after that is a cycle. Last, mean, P50, and P90 against takt.
-        </p>
+        <h1>Cycle board</h1>
+        <p class="lede">Time the station. One mark per cycle.</p>
       </header>
 
-      <div class="demo-grid">
+      <div class="stack">
         <form class="panel cycle-controls" id="controls" aria-labelledby="inputs-heading">
-          <h2 id="inputs-heading">Station</h2>
-          <p class="hint" style="margin-bottom: 1rem;">
-            Consecutive timing at one place. Nothing is uploaded. Marks stay in this browser until you reset.
-          </p>
+          <h2 id="inputs-heading" class="visually-hidden">Station</h2>
 
           <div class="field">
             <div class="field-head">
               <label for="station">Station name</label>
             </div>
-            <input id="station" name="station" type="text" maxlength="80" autocomplete="off" spellcheck="false" placeholder="Name this session">
-            <p class="hint">Optional. Stored with the marks in this browser.</p>
+            <input id="station" name="station" type="text" maxlength="80" autocomplete="off" spellcheck="false" placeholder="Station">
           </div>
 
           <div class="field">
@@ -54,20 +46,6 @@
               <span class="field-val" id="taktOut">60 s</span>
             </div>
             <input id="takt" name="takt" type="number" min="0.1" max="86400" step="0.1" value="60" inputmode="decimal" autocomplete="off">
-            <p class="hint">Seconds per unit from demand. You set the clock; the board does not infer it.</p>
-          </div>
-
-          <button type="button" class="mark-btn" id="markBtn">
-            <span class="mark-title">Cycle complete</span>
-            <span class="mark-sub" id="markSub">First tap starts the clock</span>
-          </button>
-          <p class="hint mark-hint">Large target for a thumb. Space also marks, unless you are typing.</p>
-
-          <div class="btn-row">
-            <button type="button" class="btn" id="exportBtn" disabled>Export CSV</button>
-            <button type="button" class="btn" id="pauseBtn" disabled aria-pressed="false">Pause</button>
-            <button type="button" class="btn" id="undoBtn" disabled>Undo last mark</button>
-            <button type="button" class="btn" id="resetBtn">Reset session</button>
           </div>
         </form>
 
@@ -76,72 +54,64 @@
 
           <div class="metrics cycle">
             <div class="metric">
-              <dt>Last cycle</dt>
+              <dt>Last</dt>
               <dd id="lastCycle">—</dd>
-              <small id="lastNote">time since the previous mark</small>
+              <small id="lastNote"></small>
             </div>
             <div class="metric">
               <dt>Mean</dt>
               <dd id="meanCycle">—</dd>
-              <small>arithmetic mean of recorded cycles</small>
             </div>
             <div class="metric">
               <dt>P50</dt>
               <dd id="p50Cycle">—</dd>
-              <small>median of the sample</small>
             </div>
             <div class="metric">
               <dt>P90</dt>
               <dd id="p90Cycle">—</dd>
-              <small>nine in ten cycles at or below</small>
             </div>
             <div class="metric">
               <dt>Count</dt>
               <dd id="countCycle">0</dd>
-              <small>finished cycles in this browser</small>
             </div>
           </div>
 
-          <p class="status" id="status" role="status">The first mark starts the clock. Later marks are cycle times.</p>
-
-          <div class="panel chart-panel" id="sparkPanel" hidden>
-            <h2>Sparkline versus takt</h2>
-            <p class="hint" style="margin-bottom: 0.8rem;">
-              Each point is one cycle, in order. The dashed line is the takt you typed.
-            </p>
-            <canvas id="spark" width="720" height="110" aria-label="Sparkline of cycle times versus takt"></canvas>
-            <p class="chart-legend">
-              <span><i class="swatch mean"></i>cycle time</span>
-              <span><i class="swatch takt"></i>takt</span>
-            </p>
-          </div>
-
-          <div class="panel chart-panel" id="histPanel" hidden>
-            <h2>Histogram</h2>
-            <p class="hint" style="margin-bottom: 0.8rem;">
-              How the recorded cycles sit relative to takt. Small <em>n</em> makes a coarse picture; that is the point.
-            </p>
-            <canvas id="hist" width="720" height="260" aria-label="Histogram of cycle times"></canvas>
-            <p class="chart-legend">
-              <span><i class="swatch hist"></i>cycles</span>
-              <span><i class="swatch takt"></i>takt</span>
-              <span><i class="swatch mean"></i>mean</span>
-            </p>
-          </div>
+          <p class="status" id="status" role="status">First mark starts the clock.</p>
         </section>
-      </div>
 
-      <section class="formulas" aria-labelledby="formulas-heading">
-        <h2 id="formulas-heading">What is being computed</h2>
-        <pre>takt (s)           = the number you typed
-first mark         = starts the watch (not a cycle)
-cycle time (s)     = tᵢ − tᵢ₋₁
-mean               = (1/n) Σ cycleᵢ
-P50, P90           = sample percentiles of the recorded cycles</pre>
-        <p class="muted" style="margin-top: 0.8rem;">
-          Teaching sketch only — not a plant model, work standard, or advice about any specific factory.
-        </p>
-      </section>
+        <button type="button" class="mark-btn" id="markBtn">
+          <span class="mark-title">Mark</span>
+          <span class="mark-sub" id="markSub">First tap starts the clock</span>
+        </button>
+
+        <div class="btn-row">
+          <button type="button" class="btn" id="pauseBtn" disabled aria-pressed="false">Pause</button>
+          <button type="button" class="btn" id="undoBtn" disabled>Undo</button>
+          <button type="button" class="btn" id="exportBtn" disabled>Export CSV</button>
+          <button type="button" class="btn" id="resetBtn">Reset</button>
+        </div>
+
+        <div class="panel chart-panel" id="sparkPanel" hidden>
+          <h2>Versus takt</h2>
+          <canvas id="spark" width="360" height="100" aria-label="Sparkline of cycle times versus takt"></canvas>
+          <p class="chart-legend">
+            <span><i class="swatch mean"></i>cycle time</span>
+            <span><i class="swatch takt"></i>takt</span>
+          </p>
+        </div>
+
+        <div class="panel chart-panel" id="histPanel" hidden>
+          <h2>Histogram</h2>
+          <canvas id="hist" width="360" height="200" aria-label="Histogram of cycle times"></canvas>
+          <p class="chart-legend">
+            <span><i class="swatch hist"></i>cycles</span>
+            <span><i class="swatch takt"></i>takt</span>
+            <span><i class="swatch mean"></i>mean</span>
+          </p>
+        </div>
+
+        <p class="disclaimer">Teaching sketch only — not a plant model.</p>
+      </div>
     </div>
   </main>
 

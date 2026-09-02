@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Flow notebook — Richard de los Santos</title>
-  <meta name="description" content="Browser sketch of takt time, Little’s law, and an OEE Monte Carlo distribution.">
+  <meta name="description" content="Plan the shift. Takt, OEE, late or spare from process time, demand, and the three OEE factors.">
   <meta name="theme-color" content="#0e1014">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../css/site.css">
@@ -25,17 +25,38 @@
   <main id="main">
     <div class="wrap">
       <header class="page-intro">
-        <p class="kicker">Browser sketch</p>
-        <h1>Takt, Little’s law, and OEE</h1>
-        <p class="lede">
-          A single station. Arithmetic in the page, plus a Monte Carlo on the three OEE factors.
-        </p>
+        <h1>Flow notebook</h1>
+        <p class="lede">Plan the shift. Takt, OEE, late or spare.</p>
       </header>
 
-      <div class="demo-grid">
+      <div class="stack">
+        <section aria-labelledby="results-heading">
+          <h2 id="results-heading" class="visually-hidden">Results</h2>
+
+          <div class="metrics">
+            <div class="metric">
+              <dt>Takt</dt>
+              <dd id="takt">—</dd>
+            </div>
+            <div class="metric">
+              <dt>OEE</dt>
+              <dd id="oee">—</dd>
+            </div>
+            <div class="metric">
+              <dt>Throughput</dt>
+              <dd id="th">—</dd>
+            </div>
+            <div class="metric">
+              <dt>Flow time</dt>
+              <dd id="ct">—</dd>
+            </div>
+          </div>
+
+          <p class="status" id="status" role="status"></p>
+        </section>
+
         <form class="panel" id="controls" aria-labelledby="inputs-heading">
           <h2 id="inputs-heading">Inputs</h2>
-          <p class="hint" style="margin-bottom: 1rem;">Drag a slider. The results and the histogram update in the browser.</p>
 
           <div class="field">
             <div class="field-head">
@@ -43,7 +64,6 @@
               <span class="field-val" id="processTimeOut">48 s</span>
             </div>
             <input id="processTime" name="processTime" type="range" min="5" max="180" step="1" value="48">
-            <p class="hint">Average time to finish one unit at the station, in seconds.</p>
           </div>
 
           <div class="field">
@@ -52,7 +72,6 @@
               <span class="field-val" id="demandOut">60 /h</span>
             </div>
             <input id="demand" name="demand" type="range" min="5" max="200" step="1" value="60">
-            <p class="hint">Units the customer wants per hour. Takt is 3600 / demand.</p>
           </div>
 
           <div class="field">
@@ -61,7 +80,6 @@
               <span class="field-val" id="wipOut">8 u</span>
             </div>
             <input id="wip" name="wip" type="range" min="1" max="80" step="1" value="8">
-            <p class="hint">Units in the system. Flow time comes from Little’s law: CT = WIP / TH.</p>
           </div>
 
           <div class="field">
@@ -70,7 +88,6 @@
               <span class="field-val" id="availabilityOut">90%</span>
             </div>
             <input id="availability" name="availability" type="range" min="50" max="100" step="1" value="90">
-            <p class="hint">Uptime fraction. Planned time minus stops, over planned time.</p>
           </div>
 
           <div class="field">
@@ -79,7 +96,6 @@
               <span class="field-val" id="performanceOut">95%</span>
             </div>
             <input id="performance" name="performance" type="range" min="50" max="100" step="1" value="95">
-            <p class="hint">Speed fraction. Actual rate over the ideal rate.</p>
           </div>
 
           <div class="field">
@@ -88,7 +104,6 @@
               <span class="field-val" id="qualityOut">98%</span>
             </div>
             <input id="quality" name="quality" type="range" min="50" max="100" step="1" value="98">
-            <p class="hint">Good-unit fraction. Good count over total count.</p>
           </div>
 
           <div class="field">
@@ -97,105 +112,39 @@
               <span class="field-val" id="noiseOut">4.5 pp</span>
             </div>
             <input id="noise" name="noise" type="range" min="1" max="12" step="0.5" value="4.5">
-            <p class="hint">Each factor is sampled as a truncated normal around the slider, with this standard deviation in percentage points.</p>
           </div>
         </form>
 
-        <section aria-labelledby="results-heading">
-          <h2 id="results-heading" class="visually-hidden" style="position:absolute;left:-9999px;">Results</h2>
+        <div class="panel chart-panel">
+          <h2>OEE</h2>
+          <canvas id="chart" width="360" height="200" aria-label="Histogram of sampled OEE"></canvas>
+          <p class="chart-legend">
+            <span><i class="swatch hist"></i>sampled OEE</span>
+            <span><i class="swatch band"></i>10th–90th</span>
+            <span><i class="swatch mean"></i>mean</span>
+          </p>
+          <dl class="stats-row">
+            <div>
+              <dt>Mean OEE</dt>
+              <dd id="mcMean">—</dd>
+            </div>
+            <div>
+              <dt>P10</dt>
+              <dd id="mcP10">—</dd>
+            </div>
+            <div>
+              <dt>P50</dt>
+              <dd id="mcP50">—</dd>
+            </div>
+            <div>
+              <dt>P(hit demand)</dt>
+              <dd id="mcHit">—</dd>
+            </div>
+          </dl>
+        </div>
 
-          <div class="metrics">
-            <div class="metric">
-              <dt>Takt</dt>
-              <dd id="takt">—</dd>
-              <small>seconds per unit from demand</small>
-            </div>
-            <div class="metric">
-              <dt>Nominal OEE</dt>
-              <dd id="oee">—</dd>
-              <small>A × P × Q at the slider values</small>
-            </div>
-            <div class="metric">
-              <dt>Throughput</dt>
-              <dd id="th">—</dd>
-              <small id="thNote">min(demand, effective capacity)</small>
-            </div>
-            <div class="metric">
-              <dt>Flow time</dt>
-              <dd id="ct">—</dd>
-              <small>WIP / throughput</small>
-            </div>
-          </div>
-
-          <p class="status" id="status" role="status"></p>
-
-          <div class="equation" aria-label="Little’s law">
-            <div class="eq-box">
-              <div class="sym">WIP</div>
-              <div class="num" id="eqWip">8 u</div>
-            </div>
-            <div class="eq-box">
-              <div class="sym">TH</div>
-              <div class="num" id="eqTh">—</div>
-            </div>
-            <div class="eq-box">
-              <div class="sym">CT</div>
-              <div class="num" id="eqCt">—</div>
-            </div>
-            <p class="eq-note">Little’s law: WIP = TH × CT. Two fix the third.</p>
-          </div>
-
-          <div class="panel">
-            <h2>OEE Monte Carlo</h2>
-            <p class="hint" style="margin-bottom: 0.8rem;">
-              8,000 independent draws of availability, performance, and quality.
-              The mean of the product matches A×P×Q when the factors are independent;
-              the histogram is there for the tails.
-            </p>
-            <canvas id="chart" width="720" height="320" aria-label="Histogram of sampled OEE"></canvas>
-            <p class="chart-legend">
-              <span><i class="swatch hist"></i>sampled OEE</span>
-              <span><i class="swatch band"></i>10th–90th percentile</span>
-              <span><i class="swatch mean"></i>mean</span>
-            </p>
-            <dl class="stats-row">
-              <div>
-                <dt>Mean OEE</dt>
-                <dd id="mcMean">—</dd>
-              </div>
-              <div>
-                <dt>P10</dt>
-                <dd id="mcP10">—</dd>
-              </div>
-              <div>
-                <dt>P50</dt>
-                <dd id="mcP50">—</dd>
-              </div>
-              <div>
-                <dt>P(capacity ≥ demand)</dt>
-                <dd id="mcHit">—</dd>
-              </div>
-            </dl>
-          </div>
-        </section>
+        <p class="disclaimer">Teaching sketch only — not a plant model.</p>
       </div>
-
-      <section class="formulas" aria-labelledby="formulas-heading">
-        <h2 id="formulas-heading">What is being computed</h2>
-        <pre>takt (s)              = 3600 / demand
-ideal capacity (/h)   = 3600 / process_time
-nominal OEE           = availability × performance × quality
-effective capacity    = ideal capacity × OEE
-throughput TH         = min(demand, effective capacity)
-flow time CT          = WIP / TH
-
-Each Monte Carlo trial samples A, P, Q independently from
-truncated normals, forms OEE = A×P×Q, and asks whether
-ideal capacity × OEE covers demand.</pre>
-        <p class="muted" style="margin-top: 0.8rem;">
-          Teaching sketch only — not a plant model.
-        </p>
-      </section>
     </div>
   </main>
 

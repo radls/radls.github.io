@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Richard de los Santos</title>
-  <meta name="description" content="Personal notes on physics, manufacturing systems thinking, and small browser tools.">
+  <meta name="description" content="For people who run a station or a line and think in takt. Flow notebook to plan the shift, cycle board to time the station.">
   <meta name="theme-color" content="#0e1014">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/site.css">
@@ -25,42 +25,25 @@
   <main id="main">
     <div class="wrap">
       <section class="hero">
-        <p class="kicker">Quiet personal tools</p>
-        <h1>Physics, factory flow, and small tools that run in a browser.</h1>
-        <p class="lede">Notes on the few conservation laws that still hold once a plant is running.</p>
-        <div class="prose">
-          <p>Work-with-me mail goes to <a href="mailto:rsaints@gmail.com?subject=Cycle%20Board">rsaints@gmail.com</a> with subject Cycle Board.</p>
-        </div>
-        <div class="hero-actions">
-          <a class="btn btn-primary" href="demo/">Open the flow notebook</a>
-          <a class="btn" href="cycles/">Open the cycle board</a>
-        </div>
-      </section>
+        <h1>Can this station hit demand?</h1>
+        <p class="lede">
+          For people who run a station or a line and think in takt.
+          Understand if the station can hit demand, then measure it with a thumb.
+        </p>
 
-      <section class="section" id="notes" aria-labelledby="notes-heading">
-        <div class="section-head">
-          <div>
-            <p class="kicker">Notes</p>
-            <h2 id="notes-heading">Three numbers that actually constrain each other</h2>
-          </div>
+        <div class="tool-list">
+          <a class="tool" href="demo/">
+            <span class="tool-name">Flow notebook</span>
+            <span class="tool-eq">Plan the shift</span>
+          </a>
+          <a class="tool" href="cycles/">
+            <span class="tool-name">Cycle board</span>
+            <span class="tool-eq">Time the station</span>
+          </a>
         </div>
-        <div class="prose">
-          <p>
-            Takt time is available production time divided by the units the customer wants in that window.
-            It is not a personal best and not a stretch goal. If the process time sits above takt, the
-            station is late before the shift starts.
-          </p>
-          <p>
-            Work-in-process equals throughput times flow time. Raise WIP and, unless throughput rises with it,
-            everything waits longer. Cut WIP without spare capacity and you starve the constraint.
-            The algebra is older than lean posters.
-          </p>
-          <p>
-            OEE is availability × performance × quality. Three 90s multiply to 73. Plants feel that gap as missing
-            hours. A Monte Carlo sketch is useful because the mean is not the shift you will have — the
-            left tail is.
-          </p>
-        </div>
+
+        <p class="why">Free. Local. No account. It runs in this browser and stays here.</p>
+        <p class="mail">Real work: <a href="mailto:rsaints@gmail.com?subject=Cycle%20Board">rsaints@gmail.com</a></p>
       </section>
     </div>
   </main>

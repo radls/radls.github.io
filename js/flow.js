@@ -22,12 +22,8 @@
     takt: document.getElementById("takt"),
     oee: document.getElementById("oee"),
     th: document.getElementById("th"),
-    thNote: document.getElementById("thNote"),
     ct: document.getElementById("ct"),
     status: document.getElementById("status"),
-    eqWip: document.getElementById("eqWip"),
-    eqTh: document.getElementById("eqTh"),
-    eqCt: document.getElementById("eqCt"),
     chart: document.getElementById("chart"),
     mcMean: document.getElementById("mcMean"),
     mcP10: document.getElementById("mcP10"),
@@ -121,15 +117,16 @@
     const canvas = el.chart;
     const ctx = canvas.getContext("2d");
     const dpr = window.devicePixelRatio || 1;
-    const cssW = canvas.clientWidth || 720;
-    const cssH = 320;
+    const cssW = Math.max(1, canvas.clientWidth || 360);
+    const cssH = Math.round(Math.min(220, Math.max(160, cssW * 0.55)));
+    canvas.style.height = cssH + "px";
     canvas.width = Math.round(cssW * dpr);
     canvas.height = Math.round(cssH * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     const W = cssW;
     const H = cssH;
-    const pad = { l: 44, r: 16, t: 18, b: 36 };
+    const pad = { l: W < 360 ? 32 : 40, r: 10, t: 16, b: 28 };
     const innerW = W - pad.l - pad.r;
     const innerH = H - pad.t - pad.b;
 
@@ -196,10 +193,11 @@
     ctx.font = "12px ui-monospace, Menlo, Consolas, monospace";
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
-    for (let t = 40; t <= 100; t += 10) {
+    const step = W < 520 ? 20 : 10;
+    for (let t = 40; t <= 100; t += step) {
       const v = t / 100;
       if (v < minX) continue;
-      ctx.fillText(t + "%", xOf(v), pad.t + innerH + 10);
+      ctx.fillText(t + "%", xOf(v), pad.t + innerH + 8);
     }
 
     ctx.textAlign = "left";
@@ -227,38 +225,29 @@
     el.oee.textContent = formatPct(det.oee);
     el.th.textContent = det.th.toFixed(1) + " /h";
     el.ct.textContent = formatHours(det.ctHours);
-    el.eqWip.textContent = p.wip + " u";
-    el.eqTh.textContent = det.th.toFixed(1) + " /h";
-    el.eqCt.textContent = formatHours(det.ctHours);
 
     const slack = det.capacity - p.demand;
     const slackPct = (slack / p.demand) * 100;
-    const vsTakt = p.processTime / det.takt;
 
     if (det.capacity + 1e-9 >= p.demand) {
       el.status.className = "status ok";
       el.status.textContent =
-        "Effective capacity is " +
+        "Spare. Capacity " +
         det.capacity.toFixed(1) +
-        " /h against demand of " +
+        " /h vs demand " +
         p.demand +
         " /h (" +
         slackPct.toFixed(0) +
-        "% spare on the mean). Process time is " +
-        vsTakt.toFixed(2) +
-        " × takt before OEE.";
+        "%).";
     } else {
       el.status.className = "status late";
       el.status.textContent =
-        "Effective capacity is " +
+        "Late. Capacity " +
         det.capacity.toFixed(1) +
         " /h, " +
         Math.abs(slackPct).toFixed(0) +
-        "% below demand. Throughput is set by capacity, not takt, so flow time stretches with WIP.";
+        "% below demand.";
     }
-
-    el.thNote.textContent =
-      "capacity " + det.capacity.toFixed(1) + " /h · ideal " + det.ideal.toFixed(1) + " /h";
 
     el.mcMean.textContent = formatPct(mc.mean);
     el.mcP10.textContent = formatPct(mc.p10);
