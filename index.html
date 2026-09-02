@@ -20,6 +20,7 @@
       <nav class="nav" aria-label="Primary">
         <a href="./" aria-current="page">Home</a>
         <a href="demo/">Flow notebook</a>
+        <a href="cycles/">Cycle board</a>
       </nav>
     </div>
   </header>
@@ -37,38 +38,61 @@
             which is why a plant that “runs at 90” on each factor does not have 90 percent of its day.
           </p>
           <p>
-            This site is a personal notebook: short notes, and one browser sketch you can turn the knobs on.
+            This site is a personal notebook: short notes, and two browser sketches you can run locally.
             Nothing here is a product or a company page.
           </p>
         </div>
         <div class="hero-actions">
           <a class="btn btn-primary" href="demo/">Open the flow notebook</a>
+          <a class="btn" href="cycles/">Open the cycle board</a>
           <a class="btn" href="#notes">Read the notes</a>
         </div>
       </section>
 
       <section class="section" aria-labelledby="featured-heading">
-        <p class="kicker">Featured</p>
-        <h2 id="featured-heading">A single-station notebook</h2>
-        <article class="featured">
-          <div>
-            <p>
-              Set process time and demand to get takt. Set work-in-process to get flow time from Little’s law.
-              Set availability, performance, and quality, then sample them. The interesting picture is the
-              OEE distribution, not the point estimate.
-            </p>
-            <p>
-              All of it runs locally in the page. No server, no account, no saved plant data.
-            </p>
-            <a class="btn btn-primary" href="demo/">Run the sketch</a>
-          </div>
-          <div class="featured-aside" aria-hidden="true">
-            <div>takt = available time / demand</div>
-            <div>CT = WIP / TH</div>
-            <div>OEE = A × P × Q</div>
-            <div><span>then a Monte Carlo on A, P, Q</span></div>
-          </div>
-        </article>
+        <p class="kicker">Tools</p>
+        <h2 id="featured-heading">Two sketches that run in the page</h2>
+        <div class="tool-grid">
+          <article class="featured">
+            <div>
+              <h3>Flow notebook</h3>
+              <p>
+                Set process time and demand to get takt. Set work-in-process to get flow time from Little’s law.
+                Set availability, performance, and quality, then sample them. The interesting picture is the
+                OEE distribution, not the point estimate.
+              </p>
+              <p>
+                All of it runs locally in the page. No server, no account, no saved plant data.
+              </p>
+              <a class="btn btn-primary" href="demo/">Open the flow notebook</a>
+            </div>
+            <div class="featured-aside" aria-hidden="true">
+              <div>takt = available time / demand</div>
+              <div>CT = WIP / TH</div>
+              <div>OEE = A × P × Q</div>
+              <div><span>then a Monte Carlo on A, P, Q</span></div>
+            </div>
+          </article>
+          <article class="featured">
+            <div>
+              <h3>Cycle board</h3>
+              <p>
+                One station. Type takt in seconds. Tap when a cycle finishes. The first tap starts the watch;
+                each tap after that is a cycle. Last, mean, P50, P90, a histogram, and a sparkline against takt.
+              </p>
+              <p>
+                Marks stay in this browser until you reset. Export is a CSV of timestamps and cycle times.
+              </p>
+              <a class="btn btn-primary" href="cycles/">Open the cycle board</a>
+            </div>
+            <div class="featured-aside" aria-hidden="true">
+              <div>cycle = tᵢ − tᵢ₋₁</div>
+              <div>mean, P50, P90</div>
+              <div>sparkline vs takt</div>
+              <div><span>local to this browser</span></div>
+            </div>
+          </article>
+        </div>
       </section>
 
       <section class="section" id="notes" aria-labelledby="notes-heading">

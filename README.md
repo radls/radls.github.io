@@ -20,5 +20,6 @@ No build step. No packages. No backend. Pages are HTML, CSS, and vanilla JavaScr
 
 - `/` — home
 - `/demo/` — takt time, Little’s law, and an OEE Monte Carlo sketch
+- `/cycles/` — one-station cycle-time marks, stored in the browser
 
 `experiments/` is a drop-in folder for later side work. It is not linked from the public pages.

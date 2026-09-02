@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Cycle board — Richard de los Santos</title>
+  <meta name="description" content="One-station cycle-time sketch: set takt, mark each finished cycle, and read last, mean, P50, P90 against the demand clock.">
+  <meta name="theme-color" content="#0e1014">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/site.css">
+</head>
+<body class="cycle-page">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="wordmark" href="../">Richard de los Santos</a>
+      <nav class="nav" aria-label="Primary">
+        <a href="../">Home</a>
+        <a href="../demo/">Flow notebook</a>
+        <a href="./" aria-current="page">Cycle board</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <header class="page-intro">
+        <p class="kicker">Browser sketch</p>
+        <h1>One station, one mark per cycle</h1>
+        <p class="lede">
+          Type takt in seconds. Tap when a unit finishes. The first tap starts the watch;
+          each tap after that is a cycle. Last, mean, P50, P90, a histogram, and a sparkline
+          against takt. Teaching sketch only, not advice about any specific factory.
+        </p>
+      </header>
+
+      <div class="demo-grid">
+        <form class="panel cycle-controls" id="controls" aria-labelledby="inputs-heading">
+          <h2 id="inputs-heading">Station</h2>
+          <p class="hint" style="margin-bottom: 1rem;">
+            Consecutive timing at one place. Nothing is uploaded. Marks stay in this browser until you reset.
+          </p>
+
+          <div class="field">
+            <div class="field-head">
+              <label for="takt">Takt</label>
+              <span class="field-val" id="taktOut">60 s</span>
+            </div>
+            <input id="takt" name="takt" type="number" min="0.1" max="86400" step="0.1" value="60" inputmode="decimal" autocomplete="off">
+            <p class="hint">Seconds per unit from demand. You set the clock; the board does not infer it.</p>
+          </div>
+
+          <button type="button" class="mark-btn" id="markBtn">
+            <span class="mark-title">Cycle complete</span>
+            <span class="mark-sub" id="markSub">First tap starts the clock</span>
+          </button>
+          <p class="hint mark-hint">Large target for a thumb. Space also marks, unless you are typing takt.</p>
+
+          <div class="btn-row">
+            <button type="button" class="btn" id="exportBtn" disabled>Export CSV</button>
+            <button type="button" class="btn" id="resetBtn">Reset session</button>
+          </div>
+        </form>
+
+        <section aria-labelledby="results-heading">
+          <h2 id="results-heading" class="visually-hidden">Results</h2>
+
+          <div class="metrics cycle">
+            <div class="metric">
+              <dt>Last cycle</dt>
+              <dd id="lastCycle">—</dd>
+              <small id="lastNote">time since the previous mark</small>
+            </div>
+            <div class="metric">
+              <dt>Mean</dt>
+              <dd id="meanCycle">—</dd>
+              <small>arithmetic mean of recorded cycles</small>
+            </div>
+            <div class="metric">
+              <dt>P50</dt>
+              <dd id="p50Cycle">—</dd>
+              <small>median of the sample</small>
+            </div>
+            <div class="metric">
+              <dt>P90</dt>
+              <dd id="p90Cycle">—</dd>
+              <small>nine in ten cycles at or below</small>
+            </div>
+            <div class="metric">
+              <dt>Count</dt>
+              <dd id="countCycle">0</dd>
+              <small>finished cycles in this browser</small>
+            </div>
+          </div>
+
+          <p class="status" id="status" role="status">The first mark starts the clock. Later marks are cycle times.</p>
+
+          <div class="panel chart-panel">
+            <h2>Sparkline versus takt</h2>
+            <p class="hint" style="margin-bottom: 0.8rem;">
+              Each point is one cycle, in order. The dashed line is the takt you typed.
+            </p>
+            <canvas id="spark" width="720" height="110" aria-label="Sparkline of cycle times versus takt"></canvas>
+            <p class="chart-legend">
+              <span><i class="swatch mean"></i>cycle time</span>
+              <span><i class="swatch takt"></i>takt</span>
+            </p>
+          </div>
+
+          <div class="panel chart-panel">
+            <h2>Histogram</h2>
+            <p class="hint" style="margin-bottom: 0.8rem;">
+              How the recorded cycles sit relative to takt. Small <em>n</em> makes a coarse picture; that is the point.
+            </p>
+            <canvas id="hist" width="720" height="260" aria-label="Histogram of cycle times"></canvas>
+            <p class="chart-legend">
+              <span><i class="swatch hist"></i>cycles</span>
+              <span><i class="swatch takt"></i>takt</span>
+              <span><i class="swatch mean"></i>mean</span>
+            </p>
+          </div>
+        </section>
+      </div>
+
+      <section class="formulas" aria-labelledby="formulas-heading">
+        <h2 id="formulas-heading">What is being computed</h2>
+        <pre>takt (s)           = the number you typed
+first mark         = starts the watch (not a cycle)
+cycle time (s)     = tᵢ − tᵢ₋₁
+mean               = (1/n) Σ cycleᵢ
+P50, P90           = sample percentiles of the recorded cycles
+
+Marks and takt are stored in localStorage in this browser.
+Export writes timestamp (ISO) and cycle time (seconds).
+There is no account and no server.</pre>
+        <p class="muted" style="margin-top: 0.8rem;">
+          Teaching sketch only. Not a plant model, not a work standard, not advice about any specific factory.
+          Consecutive timing ignores foreign elements, allowances, and multi-station coupling.
+          The flow notebook is the other sketch: takt from demand, Little’s law, and an OEE Monte Carlo.
+        </p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>Richard de los Santos · personal site</span>
+      <a href="../">Back home</a>
+    </div>
+  </footer>
+  <script src="../js/cycles.js"></script>
+</body>
+</html>
