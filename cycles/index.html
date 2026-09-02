@@ -42,6 +42,14 @@
 
           <div class="field">
             <div class="field-head">
+              <label for="station">Station name</label>
+            </div>
+            <input id="station" name="station" type="text" maxlength="80" autocomplete="off" spellcheck="false" placeholder="Name this session">
+            <p class="hint">Optional. Stored with the marks in this browser.</p>
+          </div>
+
+          <div class="field">
+            <div class="field-head">
               <label for="takt">Takt</label>
               <span class="field-val" id="taktOut">60 s</span>
             </div>
@@ -53,7 +61,7 @@
             <span class="mark-title">Cycle complete</span>
             <span class="mark-sub" id="markSub">First tap starts the clock</span>
           </button>
-          <p class="hint mark-hint">Large target for a thumb. Space also marks, unless you are typing takt.</p>
+          <p class="hint mark-hint">Large target for a thumb. Space also marks, unless you are typing.</p>
 
           <div class="btn-row">
             <button type="button" class="btn" id="exportBtn" disabled>Export CSV</button>

@@ -7,9 +7,6 @@
   <meta name="description" content="Personal notes on physics, manufacturing systems thinking, and small browser tools.">
   <meta name="theme-color" content="#0e1014">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/site.css">
 </head>
 <body>
@@ -28,70 +25,15 @@
   <main id="main">
     <div class="wrap">
       <section class="hero">
-        <p class="kicker">Personal notebook</p>
+        <p class="kicker">Quiet personal tools</p>
         <h1>Physics, factory flow, and small tools that run in a browser.</h1>
-        <p class="lede">A quiet page. Not a shop window. Notes on the few conservation laws that still hold once a plant is running.</p>
+        <p class="lede">Notes on the few conservation laws that still hold once a plant is running.</p>
         <div class="prose">
-          <p>
-            I like systems where two numbers determine a third. Inventory, throughput, and time are not independent.
-            Little’s law is bookkeeping. Takt is a clock set by demand. OEE is three noisy fractions multiplied,
-            which is why a plant that “runs at 90” on each factor does not have 90 percent of its day.
-          </p>
-          <p>
-            This site is a personal notebook: short notes, and two browser sketches you can run locally.
-            Nothing here is a product or a company page.
-          </p>
+          <p>Work-with-me mail goes to <a href="mailto:rsaints@gmail.com?subject=Cycle%20Board">rsaints@gmail.com</a> with subject Cycle Board.</p>
         </div>
         <div class="hero-actions">
           <a class="btn btn-primary" href="demo/">Open the flow notebook</a>
           <a class="btn" href="cycles/">Open the cycle board</a>
-          <a class="btn" href="#notes">Read the notes</a>
-        </div>
-      </section>
-
-      <section class="section" aria-labelledby="featured-heading">
-        <p class="kicker">Tools</p>
-        <h2 id="featured-heading">Two sketches that run in the page</h2>
-        <div class="tool-grid">
-          <article class="featured">
-            <div>
-              <h3>Flow notebook</h3>
-              <p>
-                Set process time and demand to get takt. Set work-in-process to get flow time from Little’s law.
-                Set availability, performance, and quality, then sample them. The interesting picture is the
-                OEE distribution, not the point estimate.
-              </p>
-              <p>
-                All of it runs locally in the page. No server, no account, no saved plant data.
-              </p>
-              <a class="btn btn-primary" href="demo/">Open the flow notebook</a>
-            </div>
-            <div class="featured-aside" aria-hidden="true">
-              <div>takt = available time / demand</div>
-              <div>CT = WIP / TH</div>
-              <div>OEE = A × P × Q</div>
-              <div><span>then a Monte Carlo on A, P, Q</span></div>
-            </div>
-          </article>
-          <article class="featured">
-            <div>
-              <h3>Cycle board</h3>
-              <p>
-                One station. Type takt in seconds. Tap when a cycle finishes. The first tap starts the watch;
-                each tap after that is a cycle. Last, mean, P50, P90, a histogram, and a sparkline against takt.
-              </p>
-              <p>
-                Marks stay in this browser until you reset. Export is a CSV of timestamps and cycle times.
-              </p>
-              <a class="btn btn-primary" href="cycles/">Open the cycle board</a>
-            </div>
-            <div class="featured-aside" aria-hidden="true">
-              <div>cycle = tᵢ − tᵢ₋₁</div>
-              <div>mean, P50, P90</div>
-              <div>sparkline vs takt</div>
-              <div><span>local to this browser</span></div>
-            </div>
-          </article>
         </div>
       </section>
 
@@ -102,31 +44,22 @@
             <h2 id="notes-heading">Three numbers that actually constrain each other</h2>
           </div>
         </div>
-        <div class="cards">
-          <article class="card">
-            <h3>Takt is a clock</h3>
-            <p>
-              Takt time is available production time divided by the units the customer wants in that window.
-              It is not a personal best and not a stretch goal. If the process time sits above takt, the
-              station is late before the shift starts.
-            </p>
-          </article>
-          <article class="card">
-            <h3>Little’s law is conservation</h3>
-            <p>
-              Work-in-process equals throughput times flow time. Raise WIP and, unless throughput rises with it,
-              everything waits longer. Cut WIP without spare capacity and you starve the constraint.
-              The algebra is older than lean posters.
-            </p>
-          </article>
-          <article class="card">
-            <h3>OEE is a product of noise</h3>
-            <p>
-              Availability × performance × quality. Three 90s multiply to 73. Plants feel that gap as missing
-              hours. A Monte Carlo sketch is useful because the mean is not the shift you will have — the
-              left tail is.
-            </p>
-          </article>
+        <div class="prose">
+          <p>
+            Takt time is available production time divided by the units the customer wants in that window.
+            It is not a personal best and not a stretch goal. If the process time sits above takt, the
+            station is late before the shift starts.
+          </p>
+          <p>
+            Work-in-process equals throughput times flow time. Raise WIP and, unless throughput rises with it,
+            everything waits longer. Cut WIP without spare capacity and you starve the constraint.
+            The algebra is older than lean posters.
+          </p>
+          <p>
+            OEE is availability × performance × quality. Three 90s multiply to 73. Plants feel that gap as missing
+            hours. A Monte Carlo sketch is useful because the mean is not the shift you will have — the
+            left tail is.
+          </p>
         </div>
       </section>
     </div>

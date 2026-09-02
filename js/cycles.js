@@ -9,6 +9,7 @@
 
   const el = {
     form: document.getElementById("controls"),
+    station: document.getElementById("station"),
     takt: document.getElementById("takt"),
     taktOut: document.getElementById("taktOut"),
     markBtn: document.getElementById("markBtn"),
@@ -31,19 +32,29 @@
   };
 
   const state = {
+    station: "",
     takt: DEFAULT_TAKT,
     lastMark: null,
     cycles: [],
     paused: false,
     pausedAt: null,
+    pauseFlag: false,
     hiddenAt: null,
   };
+
+  function sanitizeStation(value) {
+    return String(value || "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 80);
+  }
 
   function loadState() {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (!raw) return;
       const data = JSON.parse(raw);
+      if (typeof data.station === "string") state.station = sanitizeStation(data.station);
       const takt = Number(data.takt);
       if (Number.isFinite(takt) && takt > 0) state.takt = takt;
       const last = Number(data.lastMark);
@@ -52,17 +63,24 @@
       }
       if (Array.isArray(data.cycles)) {
         state.cycles = data.cycles
-          .map((row) => ({
-            t: Number(row.t),
-            s: Number(row.s),
-          }))
+          .map((row) => {
+            const taktAtMark = Number(row.k);
+            return {
+              t: Number(row.t),
+              s: Number(row.s),
+              p: row.p === true || row.p === 1,
+              k: Number.isFinite(taktAtMark) && taktAtMark > 0 ? taktAtMark : null,
+            };
+          })
           .filter((row) => Number.isFinite(row.t) && Number.isFinite(row.s) && row.s >= 0);
       }
       const pausedAt = Number(data.pausedAt);
       if (data.paused === true && Number.isFinite(pausedAt) && pausedAt > 0) {
         state.paused = true;
         state.pausedAt = pausedAt;
+        state.pauseFlag = true;
       }
+      if (data.pauseFlag === true) state.pauseFlag = true;
       const hiddenAt = Number(data.hiddenAt);
       if (data.hiddenAt != null && Number.isFinite(hiddenAt) && hiddenAt > 0) {
         state.hiddenAt = hiddenAt;
@@ -77,11 +95,13 @@
       window.localStorage.setItem(
         STORAGE_KEY,
         JSON.stringify({
+          station: state.station,
           takt: state.takt,
           lastMark: state.lastMark,
           cycles: state.cycles,
           paused: state.paused,
           pausedAt: state.pausedAt,
+          pauseFlag: state.pauseFlag,
           hiddenAt: state.hiddenAt,
         })
       );
@@ -374,6 +394,12 @@
     state.pausedAt = null;
   }
 
+  function csvEscape(value) {
+    const s = String(value);
+    if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+
   function paintClock() {
     if (document.hidden) return;
     const elapsed = elapsedSinceMark();
@@ -473,13 +499,15 @@
     const now = Date.now();
     shiftLastMarkForHidden(now);
     const end = clockEnd(now);
+    const paused = state.paused || state.pauseFlag;
     if (state.lastMark != null) {
       const dt = (end - state.lastMark) / 1000;
       if (dt >= 0) {
-        state.cycles.push({ t: now, s: dt });
+        state.cycles.push({ t: now, s: dt, p: paused, k: state.takt });
       }
     }
     state.lastMark = now;
+    state.pauseFlag = false;
     clearPause();
     if (document.hidden) noteHidden(now);
     saveState();
@@ -500,6 +528,7 @@
     } else {
       state.paused = true;
       state.pausedAt = now;
+      state.pauseFlag = true;
     }
     if (document.hidden) noteHidden(now);
     saveState();
@@ -517,6 +546,7 @@
       }
     } else if (state.lastMark != null) {
       state.lastMark = null;
+      state.pauseFlag = false;
       clearPause();
       state.hiddenAt = null;
     } else {
@@ -531,11 +561,12 @@
     const running = state.lastMark != null;
     if (n === 0 && !running) return;
     const ok = window.confirm(
-      "Clear the recorded cycles in this browser? Takt stays. This cannot be undone."
+      "Clear the recorded cycles in this browser? Takt and station name stay. This cannot be undone."
     );
     if (!ok) return;
     state.cycles = [];
     state.lastMark = null;
+    state.pauseFlag = false;
     clearPause();
     state.hiddenAt = null;
     saveState();
@@ -544,21 +575,40 @@
 
   function exportCsv() {
     if (state.cycles.length === 0) return;
-    const lines = ["timestamp,cycle_time_s"];
+    const station = sanitizeStation(state.station);
+    const lines = ["station,takt_s,timestamp,cycle_time_s,paused"];
     for (let i = 0; i < state.cycles.length; i++) {
       const row = state.cycles[i];
-      lines.push(new Date(row.t).toISOString() + "," + row.s.toFixed(3));
+      const takt = Number.isFinite(row.k) && row.k > 0 ? row.k : state.takt;
+      lines.push(
+        [
+          csvEscape(station),
+          takt.toFixed(3),
+          new Date(row.t).toISOString(),
+          row.s.toFixed(3),
+          row.p ? "1" : "0",
+        ].join(",")
+      );
     }
     const blob = new Blob([lines.join("\n") + "\n"], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     const day = new Date().toISOString().slice(0, 10);
+    const slug = station.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     a.href = url;
-    a.download = "cycles-" + day + ".csv";
+    a.download = (slug ? "cycles-" + slug + "-" : "cycles-") + day + ".csv";
     document.body.appendChild(a);
     a.click();
     a.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 500);
+  }
+
+  function readStationFromInput() {
+    state.station = sanitizeStation(el.station.value);
+    if (document.activeElement !== el.station) {
+      el.station.value = state.station;
+    }
+    saveState();
   }
 
   function readTaktFromInput() {
@@ -569,6 +619,7 @@
 
   el.form.addEventListener("submit", (e) => {
     e.preventDefault();
+    readStationFromInput();
     readTaktFromInput();
   });
 
@@ -586,6 +637,12 @@
   });
 
   el.takt.addEventListener("change", readTaktFromInput);
+
+  el.station.addEventListener("input", () => {
+    state.station = String(el.station.value || "").slice(0, 80);
+    saveState();
+  });
+  el.station.addEventListener("change", readStationFromInput);
 
   el.markBtn.addEventListener("click", markCycle);
   el.pauseBtn.addEventListener("click", togglePause);
@@ -631,6 +688,7 @@
     shiftLastMarkForHidden(Date.now());
   }
   saveState();
+  el.station.value = state.station;
   el.takt.value = String(state.takt);
   render();
 })();

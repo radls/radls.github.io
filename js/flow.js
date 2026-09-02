@@ -193,7 +193,7 @@
     vline(nominal, "rgba(231, 228, 222, 0.35)", [4, 4]);
 
     ctx.fillStyle = "#9a958b";
-    ctx.font = "12px IBM Plex Mono, ui-monospace, monospace";
+    ctx.font = "12px ui-monospace, Menlo, Consolas, monospace";
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
     for (let t = 40; t <= 100; t += 10) {
