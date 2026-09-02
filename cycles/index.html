@@ -7,9 +7,6 @@
   <meta name="description" content="One-station cycle-time sketch: set takt, mark each finished cycle, and read last, mean, P50, P90 against the demand clock.">
   <meta name="theme-color" content="#0e1014">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/site.css">
 </head>
 <body class="cycle-page">
@@ -32,8 +29,7 @@
         <h1>One station, one mark per cycle</h1>
         <p class="lede">
           Type takt in seconds. Tap when a unit finishes. The first tap starts the watch;
-          each tap after that is a cycle. Last, mean, P50, P90, a histogram, and a sparkline
-          against takt. Teaching sketch only, not advice about any specific factory.
+          each tap after that is a cycle. Last, mean, P50, and P90 against takt.
         </p>
       </header>
 
@@ -61,6 +57,8 @@
 
           <div class="btn-row">
             <button type="button" class="btn" id="exportBtn" disabled>Export CSV</button>
+            <button type="button" class="btn" id="pauseBtn" disabled aria-pressed="false">Pause</button>
+            <button type="button" class="btn" id="undoBtn" disabled>Undo last mark</button>
             <button type="button" class="btn" id="resetBtn">Reset session</button>
           </div>
         </form>
@@ -98,7 +96,7 @@
 
           <p class="status" id="status" role="status">The first mark starts the clock. Later marks are cycle times.</p>
 
-          <div class="panel chart-panel">
+          <div class="panel chart-panel" id="sparkPanel" hidden>
             <h2>Sparkline versus takt</h2>
             <p class="hint" style="margin-bottom: 0.8rem;">
               Each point is one cycle, in order. The dashed line is the takt you typed.
@@ -110,7 +108,7 @@
             </p>
           </div>
 
-          <div class="panel chart-panel">
+          <div class="panel chart-panel" id="histPanel" hidden>
             <h2>Histogram</h2>
             <p class="hint" style="margin-bottom: 0.8rem;">
               How the recorded cycles sit relative to takt. Small <em>n</em> makes a coarse picture; that is the point.
@@ -131,15 +129,9 @@
 first mark         = starts the watch (not a cycle)
 cycle time (s)     = tᵢ − tᵢ₋₁
 mean               = (1/n) Σ cycleᵢ
-P50, P90           = sample percentiles of the recorded cycles
-
-Marks and takt are stored in localStorage in this browser.
-Export writes timestamp (ISO) and cycle time (seconds).
-There is no account and no server.</pre>
+P50, P90           = sample percentiles of the recorded cycles</pre>
         <p class="muted" style="margin-top: 0.8rem;">
-          Teaching sketch only. Not a plant model, not a work standard, not advice about any specific factory.
-          Consecutive timing ignores foreign elements, allowances, and multi-station coupling.
-          The flow notebook is the other sketch: takt from demand, Little’s law, and an OEE Monte Carlo.
+          Teaching sketch only — not a plant model, work standard, or advice about any specific factory.
         </p>
       </section>
     </div>

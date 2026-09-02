@@ -649,6 +649,12 @@ input[type="number"]:focus {
 
 /* Cycle board */
 
+.cycle-page {
+  --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, Menlo, Consolas, monospace;
+}
+
 .metrics.cycle {
   grid-template-columns: repeat(auto-fit, minmax(8.6rem, 1fr));
 }

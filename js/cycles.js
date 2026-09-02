@@ -5,6 +5,7 @@
   const HIST_BINS = 16;
   const SPARK_MAX = 48;
   const DEFAULT_TAKT = 60;
+  const CHART_FONT = "ui-monospace, Menlo, Consolas, monospace";
 
   const el = {
     form: document.getElementById("controls"),
@@ -13,6 +14,8 @@
     markBtn: document.getElementById("markBtn"),
     markSub: document.getElementById("markSub"),
     exportBtn: document.getElementById("exportBtn"),
+    pauseBtn: document.getElementById("pauseBtn"),
+    undoBtn: document.getElementById("undoBtn"),
     resetBtn: document.getElementById("resetBtn"),
     lastCycle: document.getElementById("lastCycle"),
     lastNote: document.getElementById("lastNote"),
@@ -23,12 +26,17 @@
     status: document.getElementById("status"),
     spark: document.getElementById("spark"),
     hist: document.getElementById("hist"),
+    sparkPanel: document.getElementById("sparkPanel"),
+    histPanel: document.getElementById("histPanel"),
   };
 
   const state = {
     takt: DEFAULT_TAKT,
     lastMark: null,
     cycles: [],
+    paused: false,
+    pausedAt: null,
+    hiddenAt: null,
   };
 
   function loadState() {
@@ -50,6 +58,15 @@
           }))
           .filter((row) => Number.isFinite(row.t) && Number.isFinite(row.s) && row.s >= 0);
       }
+      const pausedAt = Number(data.pausedAt);
+      if (data.paused === true && Number.isFinite(pausedAt) && pausedAt > 0) {
+        state.paused = true;
+        state.pausedAt = pausedAt;
+      }
+      const hiddenAt = Number(data.hiddenAt);
+      if (data.hiddenAt != null && Number.isFinite(hiddenAt) && hiddenAt > 0) {
+        state.hiddenAt = hiddenAt;
+      }
     } catch (err) {
       /* private mode, quota, or a bad payload — start a clean session */
     }
@@ -63,6 +80,9 @@
           takt: state.takt,
           lastMark: state.lastMark,
           cycles: state.cycles,
+          paused: state.paused,
+          pausedAt: state.pausedAt,
+          hiddenAt: state.hiddenAt,
         })
       );
     } catch (err) {
@@ -179,7 +199,7 @@
     ctx.restore();
 
     ctx.fillStyle = "#6d6a64";
-    ctx.font = "11px IBM Plex Mono, ui-monospace, monospace";
+    ctx.font = "11px " + CHART_FONT;
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     ctx.fillText("takt", pad.l + 6, Math.min(Math.max(taktY, pad.t + 8), pad.t + innerH - 8));
@@ -212,7 +232,7 @@
     }
 
     ctx.fillStyle = "#6d6a64";
-    ctx.font = "11px IBM Plex Mono, ui-monospace, monospace";
+    ctx.font = "11px " + CHART_FONT;
     ctx.textAlign = "right";
     ctx.textBaseline = "top";
     ctx.fillText(formatSeconds(maxY), pad.l - 6, pad.t);
@@ -283,14 +303,14 @@
 
     if (times.length === 0) {
       ctx.fillStyle = "#6d6a64";
-      ctx.font = "12px IBM Plex Mono, ui-monospace, monospace";
+      ctx.font = "12px " + CHART_FONT;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText("No cycles yet", pad.l + innerW / 2, pad.t + innerH / 2);
     }
 
     ctx.fillStyle = "#9a958b";
-    ctx.font = "12px IBM Plex Mono, ui-monospace, monospace";
+    ctx.font = "12px " + CHART_FONT;
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
     const ticks = 4;
@@ -325,18 +345,61 @@
     }
   }
 
+  function clockEnd(now) {
+    if (state.paused && state.pausedAt != null) return state.pausedAt;
+    return now;
+  }
+
   function elapsedSinceMark() {
     if (state.lastMark == null) return null;
-    return Math.max(0, (Date.now() - state.lastMark) / 1000);
+    return Math.max(0, (clockEnd(Date.now()) - state.lastMark) / 1000);
+  }
+
+  /* Shift lastMark forward over hidden time so background idle is not a cycle. */
+  function shiftLastMarkForHidden(now) {
+    if (state.hiddenAt == null) return;
+    if (state.lastMark != null && !state.paused) {
+      const delta = now - state.hiddenAt;
+      if (delta > 0) state.lastMark += delta;
+    }
+    state.hiddenAt = null;
+  }
+
+  function noteHidden(now) {
+    if (state.hiddenAt == null) state.hiddenAt = now;
+  }
+
+  function clearPause() {
+    state.paused = false;
+    state.pausedAt = null;
   }
 
   function paintClock() {
+    if (document.hidden) return;
     const elapsed = elapsedSinceMark();
     if (elapsed == null) {
       el.markSub.textContent = "First tap starts the clock";
       return;
     }
-    el.markSub.textContent = formatElapsed(elapsed) + " since last mark";
+    const label = formatElapsed(elapsed) + " since last mark";
+    el.markSub.textContent = state.paused ? "Paused · " + label : label;
+  }
+
+  function syncCharts(s) {
+    const show = s.n > 0;
+    const wasHidden = el.sparkPanel.hidden;
+    el.sparkPanel.hidden = !show;
+    el.histPanel.hidden = !show;
+    if (!show) return;
+    const draw = () => {
+      drawSparkline(s.times, state.takt);
+      drawHistogram(s.times, state.takt, s.mean);
+    };
+    if (wasHidden) {
+      window.requestAnimationFrame(draw);
+    } else {
+      draw();
+    }
   }
 
   function render() {
@@ -350,6 +413,10 @@
     el.p90Cycle.textContent = s.p90 == null ? "—" : formatSeconds(s.p90);
     el.countCycle.textContent = String(s.n);
     el.exportBtn.disabled = s.n === 0;
+    el.undoBtn.disabled = state.lastMark == null && s.n === 0;
+    el.pauseBtn.disabled = state.lastMark == null;
+    el.pauseBtn.textContent = state.paused ? "Resume" : "Pause";
+    el.pauseBtn.setAttribute("aria-pressed", state.paused ? "true" : "false");
 
     if (s.last == null) {
       el.lastNote.textContent = "time since the previous mark";
@@ -361,13 +428,20 @@
       el.status.className = "status";
       if (state.lastMark == null) {
         el.status.textContent = "The first mark starts the clock. Later marks are cycle times.";
+      } else if (state.paused) {
+        el.status.textContent = "Paused. Hidden and paused time are not recorded as a cycle.";
       } else {
         el.status.textContent = "Clock is running. The next tap records the first cycle.";
       }
     } else {
       const ratio = s.mean / state.takt;
       const over = s.times.filter((t) => t > state.takt + 1e-9).length;
-      if (ratio > 1) {
+      if (state.paused) {
+        el.status.className = "status";
+        el.status.textContent =
+          s.n +
+          " cycles in this browser. Paused — hidden and paused time are not recorded as a cycle.";
+      } else if (ratio > 1) {
         el.status.className = "status late";
         el.status.textContent =
           s.n +
@@ -392,22 +466,63 @@
       }
     }
 
-    drawSparkline(s.times, state.takt);
-    drawHistogram(s.times, state.takt, s.mean);
+    syncCharts(s);
   }
 
   function markCycle() {
     const now = Date.now();
+    shiftLastMarkForHidden(now);
+    const end = clockEnd(now);
     if (state.lastMark != null) {
-      const dt = (now - state.lastMark) / 1000;
+      const dt = (end - state.lastMark) / 1000;
       if (dt >= 0) {
         state.cycles.push({ t: now, s: dt });
       }
     }
     state.lastMark = now;
+    clearPause();
+    if (document.hidden) noteHidden(now);
     saveState();
     el.markBtn.classList.add("is-fired");
     window.setTimeout(() => el.markBtn.classList.remove("is-fired"), 140);
+    render();
+  }
+
+  function togglePause() {
+    if (state.lastMark == null) return;
+    const now = Date.now();
+    shiftLastMarkForHidden(now);
+    if (state.paused) {
+      if (state.pausedAt != null) {
+        state.lastMark += now - state.pausedAt;
+      }
+      clearPause();
+    } else {
+      state.paused = true;
+      state.pausedAt = now;
+    }
+    if (document.hidden) noteHidden(now);
+    saveState();
+    render();
+  }
+
+  function undoLastMark() {
+    if (state.cycles.length > 0) {
+      const last = state.cycles.pop();
+      const back = last.s * 1000;
+      if (state.lastMark != null) {
+        state.lastMark -= back;
+      } else {
+        state.lastMark = last.t - back;
+      }
+    } else if (state.lastMark != null) {
+      state.lastMark = null;
+      clearPause();
+      state.hiddenAt = null;
+    } else {
+      return;
+    }
+    saveState();
     render();
   }
 
@@ -421,6 +536,8 @@
     if (!ok) return;
     state.cycles = [];
     state.lastMark = null;
+    clearPause();
+    state.hiddenAt = null;
     saveState();
     render();
   }
@@ -462,13 +579,17 @@
     el.taktOut.textContent = formatSeconds(state.takt);
     saveState();
     const s = stats();
-    drawSparkline(s.times, state.takt);
-    drawHistogram(s.times, state.takt, s.mean);
+    if (s.n > 0) {
+      drawSparkline(s.times, state.takt);
+      drawHistogram(s.times, state.takt, s.mean);
+    }
   });
 
   el.takt.addEventListener("change", readTaktFromInput);
 
   el.markBtn.addEventListener("click", markCycle);
+  el.pauseBtn.addEventListener("click", togglePause);
+  el.undoBtn.addEventListener("click", undoLastMark);
   el.exportBtn.addEventListener("click", exportCsv);
   el.resetBtn.addEventListener("click", resetSession);
 
@@ -480,15 +601,36 @@
     markCycle();
   });
 
+  document.addEventListener("visibilitychange", () => {
+    const now = Date.now();
+    if (document.hidden) {
+      noteHidden(now);
+      saveState();
+      return;
+    }
+    shiftLastMarkForHidden(now);
+    saveState();
+    render();
+  });
+
   let resizeTimer = 0;
   window.addEventListener("resize", () => {
     window.clearTimeout(resizeTimer);
     resizeTimer = window.setTimeout(render, 80);
   });
 
-  window.setInterval(paintClock, 100);
+  window.setInterval(() => {
+    if (document.hidden) return;
+    paintClock();
+  }, 1000);
 
   loadState();
+  if (document.hidden) {
+    noteHidden(Date.now());
+  } else {
+    shiftLastMarkForHidden(Date.now());
+  }
+  saveState();
   el.takt.value = String(state.takt);
   render();
 })();
