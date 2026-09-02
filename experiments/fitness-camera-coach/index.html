@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>Fitness Camera-Angle Coach</title>
+  <meta name="description" content="Casual squat form coach using your webcam. On-device pose, skeleton overlay, knee and hip angle estimates, on-screen cues, optional speech, and rep counting. Training aid only.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23121820'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%23f3b23a' stroke-width='2'/%3E%3Cpath d='M8 24 L16 10 L24 24' fill='none' stroke='%2378e0c8' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <div class="brand">
+        <div class="mark" aria-hidden="true">
+          <span class="mark-ring"></span>
+          <span class="mark-figure"></span>
+        </div>
+        <div>
+          <h1>Fitness Camera-Angle Coach</h1>
+          <p class="tag">Casual squat cues from your webcam. Training aid only — not medical advice.</p>
+        </div>
+      </div>
+      <p class="model-status" id="modelStatus" aria-live="polite">Loading pose model…</p>
+    </header>
+
+    <main>
+      <section class="stage-wrap" aria-label="Camera view">
+        <div class="stage" id="stage" data-state="loading">
+          <div class="media" id="media">
+            <video id="video" playsinline autoplay muted></video>
+            <canvas id="canvas" aria-hidden="true"></canvas>
+          </div>
+
+          <div class="stage-hud" id="idleHud">
+            <p class="hud-kicker">On-device pose</p>
+            <p class="hud-title">Ready when you are</p>
+            <p class="hud-copy">Start the camera, stand so hips, knees, and ankles are in view, then squat at a steady tempo.</p>
+          </div>
+
+          <div class="stage-hud" id="loadHud">
+            <div class="spinner" aria-hidden="true"></div>
+            <p class="hud-title" id="loadTitle">Loading pose model…</p>
+            <p class="hud-copy" id="loadCopy">The pose model runs in your browser. Nothing is uploaded.</p>
+          </div>
+
+          <div class="stage-hud error" id="errorHud">
+            <p class="hud-kicker">Camera</p>
+            <p class="hud-title" id="errorTitle">Camera needs permission</p>
+            <p class="hud-copy" id="errorCopy">Allow camera access, then press Start camera again.</p>
+          </div>
+
+          <div class="live-pill" id="livePill" hidden>Live</div>
+          <p class="on-video-cue" id="videoCue" hidden></p>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <div class="rep-card">
+          <div class="rep-head">
+            <span class="label">Reps</span>
+            <span class="phase" id="phase">Camera off</span>
+          </div>
+          <p class="rep-num" id="reps">0</p>
+        </div>
+
+        <div class="stat-grid" aria-label="On-screen angle estimates">
+          <div class="stat">
+            <span class="label">Left knee</span>
+            <strong id="kneeL">—</strong>
+          </div>
+          <div class="stat">
+            <span class="label">Right knee</span>
+            <strong id="kneeR">—</strong>
+          </div>
+          <div class="stat">
+            <span class="label">Left hip</span>
+            <strong id="hipL">—</strong>
+          </div>
+          <div class="stat">
+            <span class="label">Right hip</span>
+            <strong id="hipR">—</strong>
+          </div>
+        </div>
+        <p class="fine-print">On-screen estimates from the pose overlay. They move with camera angle. Not joint measurements.</p>
+
+        <div class="cue-card">
+          <span class="label">Cue</span>
+          <p class="cue-text" id="cueText">Waiting for the pose model to finish loading.</p>
+        </div>
+
+        <div class="controls">
+          <button type="button" class="btn primary" id="btnStart" disabled>Start camera</button>
+          <button type="button" class="btn" id="btnStop" disabled>Stop</button>
+          <button type="button" class="btn" id="btnAudio" aria-pressed="false">Audio off</button>
+          <button type="button" class="btn" id="btnReset">Reset reps</button>
+        </div>
+
+        <ol class="tips">
+          <li>Rear camera is preferred on phones when the browser allows it.</li>
+          <li>A side or three-quarter view makes squat depth easier to read.</li>
+          <li>Keep hips, knees, and ankles in the frame the whole rep.</li>
+        </ol>
+      </aside>
+    </main>
+
+    <footer>
+      <p>Personal hobby project. Fitness coaching only — not a clinic tool, not diagnostic, and not a goniometer or joint-measurement device.</p>
+      <p>Conventional on-device pose overlay plus simple on-screen geometry. Use what feels useful; skip anything that does not. You are in charge of your own session.</p>
+    </footer>
+  </div>
+
+  <noscript>
+    <p class="noscript">This page needs JavaScript to open the camera and run on-device pose.</p>
+  </noscript>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
