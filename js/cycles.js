@@ -14,6 +14,7 @@
     taktOut: document.getElementById("taktOut"),
     markBtn: document.getElementById("markBtn"),
     markSub: document.getElementById("markSub"),
+    zeroBtn: document.getElementById("zeroBtn"),
     exportBtn: document.getElementById("exportBtn"),
     pauseBtn: document.getElementById("pauseBtn"),
     undoBtn: document.getElementById("undoBtn"),
@@ -519,6 +520,7 @@
     el.exportBtn.disabled = s.n === 0;
     el.undoBtn.disabled = state.lastMark == null && s.n === 0;
     el.pauseBtn.disabled = state.lastMark == null;
+    el.zeroBtn.disabled = state.lastMark == null;
     el.pauseBtn.textContent = state.paused ? "Resume" : "Pause";
     el.pauseBtn.setAttribute("aria-pressed", state.paused ? "true" : "false");
 
@@ -590,6 +592,17 @@
       state.pauseFlag = true;
     }
     if (document.hidden) noteHidden(now);
+    saveState();
+    syncWakeLock();
+    render();
+  }
+
+  function zeroRunningTimer() {
+    if (state.lastMark == null) return;
+    state.lastMark = null;
+    state.pauseFlag = false;
+    clearPause();
+    state.hiddenAt = null;
     saveState();
     syncWakeLock();
     render();
@@ -707,6 +720,7 @@
   el.station.addEventListener("change", readStationFromInput);
 
   el.markBtn.addEventListener("click", markCycle);
+  el.zeroBtn.addEventListener("click", zeroRunningTimer);
   el.pauseBtn.addEventListener("click", togglePause);
   el.undoBtn.addEventListener("click", undoLastMark);
   el.exportBtn.addEventListener("click", exportCsv);

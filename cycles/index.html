@@ -79,10 +79,15 @@
           <p class="status" id="status" role="status">First mark starts the clock.</p>
         </section>
 
-        <button type="button" class="mark-btn" id="markBtn">
-          <span class="mark-title">Mark</span>
-          <span class="mark-sub" id="markSub">First tap starts the clock</span>
-        </button>
+        <div class="mark-row">
+          <button type="button" class="mark-btn" id="markBtn">
+            <span class="mark-title">Mark</span>
+            <span class="mark-sub" id="markSub">First tap starts the clock</span>
+          </button>
+          <button type="button" class="btn mark-zero" id="zeroBtn" disabled aria-label="Zero the running timer">
+            Zero<br>timer
+          </button>
+        </div>
 
         <div class="btn-row">
           <button type="button" class="btn" id="pauseBtn" disabled aria-pressed="false">Pause</button>
